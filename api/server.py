@@ -5,6 +5,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
+from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel
 
 from agent.graph import run_agent, run_agent_stream
@@ -15,6 +16,9 @@ from utils.logger_handler import get_logger
 logger = get_logger(__name__)
 
 _app_state: dict = {}
+
+# Agent 达到 recursion_limit（agent/graph.py 里的 30 步）时的兜底话术
+_RECURSION_REPLY = "这个问题多轮检索后仍未拿到可靠依据，请换个问法，或补充具体型号、使用场景。"
 
 
 # 把 main.py 建好的 Agent 存进模块级 _app_state
@@ -65,6 +69,12 @@ def create_app() -> FastAPI:
         answer, error = "", None
         try:
             answer = run_agent(agent_app, req.message, ctx)
+        except GraphRecursionError:
+            # 步数上限兜底：当成拒答处理，不让它变成 500
+            error = "recursion_limit"
+            answer = _RECURSION_REPLY
+            ctx["rag_rejected"] = True
+            logger.warning(f"chat recursion_limit trace={trace_id}")
         except Exception as e:
             error = str(e)
             answer = f"服务异常: {e}"
@@ -106,6 +116,13 @@ def create_app() -> FastAPI:
                 for token in run_agent_stream(agent_app, req.message, ctx):
                     parts.append(token)
                     yield f"data: {json.dumps({'delta': token}, ensure_ascii=False)}\n\n"
+            except GraphRecursionError:
+                # 流式下可能已经吐过一部分 token，这里补一句兜底并标记拒答
+                error = "recursion_limit"
+                ctx["rag_rejected"] = True
+                parts.append(_RECURSION_REPLY)
+                logger.warning(f"stream recursion_limit trace={trace_id}")
+                yield f"data: {json.dumps({'delta': _RECURSION_REPLY}, ensure_ascii=False)}\n\n"
             except Exception as e:
                 error = str(e)
                 logger.error(f"stream error trace={trace_id}: {e}")
