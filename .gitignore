@@ -28,10 +28,3 @@ eval/replay_result.json
 # 系统文件
 Thumbs.db
 .DS_Store
-
-# 求职材料（含个人信息，禁止入库；只拦仓库根目录，不动 data/ 下的知识库文件）
-/*.pdf
-/*.doc
-/*.docx
-/*.xlsx
-/*.xls
