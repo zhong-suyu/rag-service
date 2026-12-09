@@ -1,6 +1,6 @@
 # RAG Agent Service
 
-面向扫地机器人 / 扫拖一体机器人场景的 RAG + Agent 智能客服服务。基于 LangChain 1.x `create_agent`、LangGraph、Chroma 与阿里云 DashScope，具备检索增强问答、ReAct 工具调用、**向量 + BM25 混合检索**、**答案出处标注**、场景化提示词切换与 SSE 流式输出能力。
+面向产品手册与规程类文档构建的 RAG + Agent 知识问答服务（机器人产品手册场景）。基于 LangChain 1.x `create_agent`、LangGraph、Chroma 与阿里云 DashScope，具备检索增强问答、ReAct 工具调用、**向量 + BM25 混合检索**、**答案出处标注**、场景化提示词切换与 SSE 流式输出能力。
 
 **技术栈**：Python 3.13 · FastAPI · LangChain 1.5 · LangGraph · Chroma · jieba + rank_bm25 · DashScope（qwen + text-embedding-v4）· Uvicorn
 
@@ -124,7 +124,7 @@ docker compose up -d --build
 打开 `http://localhost:8000/docs` 验证。
 
 - `.env` 不进镜像，由 compose 在运行时注入
-- `chroma_db` 随镜像打包，容器启动即有 194 块（若你 clone 到的仓库里没有 `chroma_db`，首次启动会自动建库，3~5 分钟 + 一次 embedding token）
+- `chroma_db` 不进仓库（已在 `.gitignore` 中排除），容器首次启动会自动建库，194 块约 3~5 分钟 + 一次 embedding token 消耗
 - 首次启动的这几分钟里 `docker compose ps` 可能显示 `unhealthy`，属正常，等它变 `healthy` 即可
 - 日志写在宿主机 `logs/`（已挂卷）
 
@@ -136,7 +136,7 @@ docker compose logs -f api         # 看日志
 docker compose down                # 停掉并删容器
 ```
 
-国内若拉不到基础镜像，先把 `python:3.13-slim` 从镜像站拉下来并 `docker tag` 成原名，再 build。
+国内若拉不到基础镜像，先把 `python:3.13-slim` 从镜像站拉下来并 `docker tag` 成原名，再 build。若构建阶段始终卡在镜像源带宽，可直接改用下方的本地 Python 方式启动，功能完全一致。
 
 ### 本地 Python 启动（开发调试用）
 
@@ -145,7 +145,7 @@ docker compose down                # 停掉并删容器
 
 
 ```
-cd D:\Python-Project\rag_service
+cd rag-service
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
